@@ -1,7 +1,6 @@
 import os
 
-from PySide6.QtCore import QSettings, QStandardPaths, QDir
-
+from PySide6.QtCore import QDir, QSettings, QStandardPaths
 
 # The exhaustive list of extensions your app scanning logic supports
 SUPPORTED_EXTENSIONS = {
@@ -70,9 +69,10 @@ def get_save_folder(provenance_path: str = "") -> str:
         if os.path.exists(ap) and os.path.exists(p) and os.access(p, os.W_OK):
             return p
 
+    settings = QSettings()
     for key in ["latest_save_folder", "latest_load_folder"]:
-        p: str = QSettings().value(key)
-        if os.path.exists(p) and os.access(p, os.W_OK):
+        p = settings.value(key)
+        if isinstance(p, str) and os.path.isdir(p) and os.access(p, os.W_OK):
             return p
 
     for std_path in [
@@ -81,16 +81,17 @@ def get_save_folder(provenance_path: str = "") -> str:
         QStandardPaths.StandardLocation.HomeLocation,
     ]:
         p = QStandardPaths.writableLocation(std_path)
-        if os.path.exists(p) and os.access(p, os.W_OK):
+        if os.path.isdir(p) and os.access(p, os.W_OK):
             return p
 
     return QDir.tempPath()
 
 
 def get_load_folder() -> str:
+    settings = QSettings()
     for key in ["latest_load_folder", "latest_save_folder"]:
-        p: str = QSettings().value(key)
-        if os.path.exists(p) and os.access(p, os.R_OK):
+        p = settings.value(key)
+        if isinstance(p, str) and os.path.isdir(p) and os.access(p, os.R_OK):
             return p
 
     for std_paths in [
@@ -99,7 +100,7 @@ def get_load_folder() -> str:
         QStandardPaths.StandardLocation.HomeLocation,
     ]:
         for p in QStandardPaths.standardLocations(std_paths):
-            if os.path.exists(p) and os.access(p, os.R_OK):
+            if os.path.isdir(p) and os.access(p, os.R_OK):
                 return p
 
     return QDir.tempPath()
